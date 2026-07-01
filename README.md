@@ -1,36 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Synaptiq - AI Consultancy Website
 
-## Getting Started
+Marketing website and lead-intake platform for an AI consultancy that builds AI
+workflows, trains small language models (SLMs) for niche tasks, and ships
+production-ready AI assistants for small and medium teams.
 
-First, run the development server:
+Built with **Next.js 16 (App Router) + TypeScript + Tailwind CSS v4**, with a
+**Supabase**-backed project request form and a deliberately minimal backend.
+
+## Features
+
+- Modern, responsive, dark "AI-native" marketing site
+- Pages: Home, Services, Process, Work, About, and a Request-a-Project page
+- Smart multi-step intake wizard (react-hook-form + zod) with progress bar,
+  per-step validation, review step, and animated success state
+- Submissions write directly to Supabase via an insert-only RLS policy - no
+  custom server required
+- Graceful demo mode: the form works fully even before Supabase is configured
+- All branding and content centralized in [`src/lib/siteConfig.ts`](src/lib/siteConfig.ts)
+
+## Getting started
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configure Supabase (optional but recommended)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The site runs without Supabase - the intake form shows a success state and logs
+the payload in development. To actually persist leads:
 
-## Learn More
+1. Create a project at [supabase.com](https://supabase.com).
+2. In the SQL editor, run [`supabase/schema.sql`](supabase/schema.sql) to create
+   the `project_requests` table and its insert-only Row Level Security policy.
+3. Copy `.env.example` to `.env.local` and fill in your project URL and
+   anon key (Project Settings -> API):
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+cp .env.example .env.local
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. Restart the dev server. Submissions now insert into `project_requests`.
+   Read them from the Supabase dashboard (the anon key can only insert, not
+   read, by design).
 
-## Deploy on Vercel
+## Project structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```
+src/
+  app/                 Routes (App Router): /, /services, /process, /work, /about, /contact
+  components/
+    layout/            Header, Footer, Logo
+    sections/          Reusable page sections (Hero, Services, Process, ...)
+    ui/                Primitives (Button, Card, Section, Container, Badge, ...)
+    intake/            Multi-step Request-a-Project form
+  lib/
+    siteConfig.ts      Brand, navigation, services, copy (edit content here)
+    validation.ts      Zod schema + option lists for the intake form
+    supabaseClient.ts  Supabase client + submitProjectRequest (graceful no-op)
+    utils.ts           Small helpers
+supabase/
+  schema.sql           Table + RLS policy for project_requests
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Customizing
+
+- **Branding & copy:** edit [`src/lib/siteConfig.ts`](src/lib/siteConfig.ts)
+  (name, tagline, email, services, process steps, FAQs, use cases, stats).
+- **Form fields:** edit [`src/lib/validation.ts`](src/lib/validation.ts) and the
+  matching steps in [`src/components/intake/IntakeForm.tsx`](src/components/intake/IntakeForm.tsx).
+- **Theme:** color tokens live at the top of
+  [`src/app/globals.css`](src/app/globals.css).
+
+## Scripts
+
+- `npm run dev` - start the dev server
+- `npm run build` - production build
+- `npm run start` - run the production build
+- `npm run lint` - lint
+
+## Roadmap (Phase 2 ideas)
+
+- Client login/dashboard portal to track request status (Supabase Auth)
+- Admin view + email notifications on new submissions
+- Blog / case studies CMS
